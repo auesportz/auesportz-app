@@ -123,6 +123,13 @@ button{font-family:inherit}
 .play .app .ref-st svg{animation:popIn .25s ease-out}
 @keyframes popIn{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
 .ref-st .mini{width:18px;height:18px;border-radius:50%;border:2.5px solid #c9d1e6;border-top-color:var(--blue);animation:rot .7s linear infinite}
+.refrow{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:14px}
+.refrow .chip{margin:0;font-size:16px;font-weight:600;padding:9px 18px}
+.ibtn{width:42px;height:42px;flex:none;border-radius:50%;border:1.5px solid rgba(255,255,255,.85);background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:transform .2s,background .2s,border-color .2s}
+.ibtn:active{transform:scale(.9)}
+.ibtn.done{background:#22C55E;border-color:#22C55E}
+.ibtn span{display:flex}
+.hint{font-size:12.5px;line-height:1.4;color:rgba(255,255,255,.78);margin:12px auto 0;max-width:280px}
 </style>
 <style>
 html,body{background:#0055FF;display:block}
@@ -209,7 +216,12 @@ html,body{background:#0055FF;display:block}
    <h2 style="margin-top:0" id="dn">You’re in!</h2>
    <p class="lead" style="margin-bottom:0">Your account is ready. Time to enter the arena.</p>
    <p class="lead" style="margin:18px 0 0">Your referral code is</p>
-   <span class="chip" id="du"></span>
+   <div class="refrow">
+    <span class="chip" id="du"></span>
+    <button class="ibtn" id="cpy" type="button" aria-label="Copy code" title="Copy"><span id="cpy-i"></span></button>
+    <button class="ibtn" id="shr" type="button" aria-label="Share with friends" title="Share with friends"><span id="shr-i"></span></button>
+   </div>
+   <p class="hint" id="rhint">Copy your code or share it with friends</p>
    <button class="cta" style="margin-top:auto" id="again">Enter the Arena</button>
   </div>
 
@@ -252,12 +264,29 @@ window.LG = {
     ]]
 };
 
+/* ===== SHARE SETTINGS =====
+   Defaults are here. You can change them WITHOUT editing code: add these fields in
+   the database under app_settings/app_config:
+     share_link, share_languages ("both" | "en" | "hi"), share_message_en, share_message_hi
+   In messages use {CODE} for the user's referral code and {LINK} for the link.
+   Wrap {CODE} in *stars* to make it bold in WhatsApp. */
+window.SHARE = {
+    link: 'https://auesportz.github.io/auesportz-app/',
+    languages: 'both',
+    en: '🔥 Join me on AU ESPORTZ and play Free Fire tournaments!\nUse my referral code *{CODE}* when you sign up and get an extra bonus. 🎁\nGet the app: {LINK}',
+    hi: '🔥 मेरे साथ AU ESPORTZ पर Free Fire टूर्नामेंट खेलो!\nसाइन-अप करते समय मेरा रेफरल कोड *{CODE}* डालो और एक्स्ट्रा बोनस पाओ। 🎁\nऐप यहाँ से लो: {LINK}'
+};
+
 // Fetch T&C and Privacy dynamically from Admin Panel via Realtime DB
 async function fetchAppConfig() {
     try {
         const snap = await db.ref("app_settings/app_config").once("value");
         if (snap.exists()) {
             const data = snap.val();
+            if (typeof data.share_link === 'string' && /^https?:\/\//.test(data.share_link)) window.SHARE.link = data.share_link;
+            if (data.share_languages === 'en' || data.share_languages === 'hi' || data.share_languages === 'both') window.SHARE.languages = data.share_languages;
+            if (typeof data.share_message_en === 'string' && data.share_message_en.trim()) window.SHARE.en = data.share_message_en;
+            if (typeof data.share_message_hi === 'string' && data.share_message_hi.trim()) window.SHARE.hi = data.share_message_hi;
             if (data.app_name) {
                 document.getElementById('welcome-app-name').innerText = `Welcome to ${data.app_name}`;
             }
@@ -359,6 +388,65 @@ window.refTyping = function() {
     refShow('none');
     if (document.getElementById('ref-code').value.trim() === '') return;
     refTimer = setTimeout(window.verifyRef, 600);
+};
+
+/* ---- Copy / Share on the success screen ---- */
+var ICO_COPY = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/></svg>';
+var ICO_CHECK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>';
+var ICO_SHARE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>';
+document.getElementById('cpy-i').innerHTML = ICO_COPY;
+document.getElementById('shr-i').innerHTML = ICO_SHARE;
+
+window.buildShareText = function(code) {
+    var l = window.SHARE.languages, parts = [];
+    if (l !== 'hi') parts.push(window.SHARE.en);
+    if (l !== 'en') parts.push(window.SHARE.hi);
+    return parts.join('\n\n').split('{CODE}').join(code).split('{LINK}').join(window.SHARE.link);
+};
+
+function copyToClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(text).then(function(){ return true; }, function(){ return legacyCopy(text); });
+    }
+    return Promise.resolve(legacyCopy(text));
+}
+function legacyCopy(text) {
+    try {
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+        document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+        var ok = document.execCommand('copy'); document.body.removeChild(ta); return !!ok;
+    } catch (e) { return false; }
+}
+function setHint(msg) { document.getElementById('rhint').textContent = msg; }
+var HINT_DEFAULT = 'Copy your code or share it with friends';
+
+document.getElementById('cpy').onclick = function() {
+    var code = document.getElementById('du').textContent.trim();
+    if (!code) return;
+    var btn = this;
+    copyToClipboard(code).then(function(ok) {
+        if (ok) {
+            btn.classList.add('done'); document.getElementById('cpy-i').innerHTML = ICO_CHECK; setHint('Code copied');
+            setTimeout(function(){ btn.classList.remove('done'); document.getElementById('cpy-i').innerHTML = ICO_COPY; setHint(HINT_DEFAULT); }, 2000);
+        } else { setHint('Could not copy. Press and hold the code to copy it.'); }
+    });
+};
+
+document.getElementById('shr').onclick = async function() {
+    var code = document.getElementById('du').textContent.trim();
+    if (!code) return;
+    var text = window.buildShareText(code);
+    try {
+        if (navigator.share) { await navigator.share({ text: text }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    var w = null;
+    try { w = window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank'); } catch (e) {}
+    if (!w) {
+        var ok = await copyToClipboard(text);
+        setHint(ok ? 'Message copied. Paste it in any app to share.' : 'Sharing is not available on this device.');
+        setTimeout(function(){ setHint(HINT_DEFAULT); }, 3500);
+    }
 };
 
 window.refBlur = function() {
