@@ -4,6 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AU ESPORTZ – Welcome &amp; Register</title>
+<meta name="description" content="AU ESPORTZ – Free Fire tournaments: Battle Ground, Clash Squad, Lone Wolf and more. Join, play and win.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AU ESPORTZ">
+<meta property="og:title" content="AU ESPORTZ – Free Fire Tournament App | Play &amp; Win">
+<meta property="og:description" content="Battle Ground, Clash Squad, Lone Wolf and Practice Scrims. Join the tournaments and play to win.">
+<meta property="og:url" content="https://auesportz.github.io/auesportz-app/">
+<meta property="og:image" content="https://auesportz.github.io/auesportz-app/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="AU ESPORTZ – Free Fire Tournament App | Play &amp; Win">
+<meta name="twitter:image" content="https://auesportz.github.io/auesportz-app/og-image.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap">
 
 <!-- 🔥 FIREBASE SDK (REALTIME DB COMPAT) 🔥 -->
@@ -271,16 +283,12 @@ window.LG = {
 };
 
 /* ===== SHARE SETTINGS =====
-   Defaults are here. You can change them WITHOUT editing code: add these fields in
-   the database under app_settings/app_config:
-     share_link, share_languages ("both" | "en" | "hi"), share_message_en, share_message_hi
-   In messages use {CODE} for the user's referral code and {LINK} for the link.
-   Put {CODE} inside ```triple backticks``` on its own line: WhatsApp shows it as copyable text. */
+   Defaults are here. Change them WITHOUT editing code from the admin panel (App Settings), which
+   saves these fields in app_settings/app_config:  share_link, share_message
+   In the message use {CODE} for the user's referral code and {LINK} for the link. */
 window.SHARE = {
     link: 'https://auesportz.github.io/auesportz-app/',
-    languages: 'both',
-    en: '🔥 Join me on AU ESPORTZ and play Free Fire tournaments!\n\nMy referral code (tap & hold to copy):\n```{CODE}```\n\nEnter it when you sign up and get an extra bonus. 🎁\nGet the app: {LINK}',
-    hi: '🔥 मेरे साथ AU ESPORTZ पर Free Fire टूर्नामेंट खेलो!\n\nमेरा रेफरल कोड (दबाकर रखो और कॉपी करो):\n```{CODE}```\n\nसाइन-अप करते समय यह डालो और एक्स्ट्रा बोनस पाओ। 🎁\nऐप यहाँ से लो: {LINK}'
+    message: 'Free Fire ka har mode, ek hi jagah! 🎮\n\nBattle Ground ho ya Clash Squad, Lone Wolf ho ya Esports Practice Scrims Matches, AU ESPORTZ pe sab ke tournaments milenge. Jo mode pasand, wahi khelo aur reward jeet ke dikhao 🏆\n\nSign up karte waqt mera code daalo aur extra bonus pao 🎁\n\nAb har match ek mauka hai.\nDownload Now: {LINK}\nReferral Code : {CODE}'
 };
 
 // Fetch T&C and Privacy dynamically from Admin Panel via Realtime DB
@@ -290,9 +298,7 @@ async function fetchAppConfig() {
         if (snap.exists()) {
             const data = snap.val();
             if (typeof data.share_link === 'string' && /^https?:\/\//.test(data.share_link)) window.SHARE.link = data.share_link;
-            if (data.share_languages === 'en' || data.share_languages === 'hi' || data.share_languages === 'both') window.SHARE.languages = data.share_languages;
-            if (typeof data.share_message_en === 'string' && data.share_message_en.trim()) window.SHARE.en = data.share_message_en;
-            if (typeof data.share_message_hi === 'string' && data.share_message_hi.trim()) window.SHARE.hi = data.share_message_hi;
+            if (typeof data.share_message === 'string' && data.share_message.trim()) window.SHARE.message = data.share_message;
             if (data.app_name) {
                 document.getElementById('welcome-app-name').innerText = `Welcome to ${data.app_name}`;
             }
@@ -456,10 +462,7 @@ document.getElementById('cpy-i').innerHTML = ICO_COPY;
 document.getElementById('shr-i').innerHTML = ICO_SHARE;
 
 window.buildShareText = function(code) {
-    var l = window.SHARE.languages, parts = [];
-    if (l !== 'hi') parts.push(window.SHARE.en);
-    if (l !== 'en') parts.push(window.SHARE.hi);
-    return parts.join('\n\n').split('{CODE}').join(code).split('{LINK}').join(window.SHARE.link);
+    return String(window.SHARE.message).split('{CODE}').join(code).split('{LINK}').join(window.SHARE.link);
 };
 
 function copyToClipboard(text) {
