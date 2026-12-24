@@ -123,6 +123,12 @@ button{font-family:inherit}
 .play .app .ref-st svg{animation:popIn .25s ease-out}
 @keyframes popIn{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
 .ref-st .mini{width:18px;height:18px;border-radius:50%;border:2.5px solid #c9d1e6;border-top-color:var(--blue);animation:rot .7s linear infinite}
+.un-st{display:flex;align-items:center;justify-content:center;flex:none;min-width:14px;padding:0 14px 0 4px}
+.un-st svg{display:block}
+.play .app .un-st svg{animation:popIn .25s ease-out}
+.un-st .mini{width:18px;height:18px;border-radius:50%;border:2.5px solid #c9d1e6;border-top-color:var(--blue);animation:rot .7s linear infinite}
+.err.bad{color:#ffb4b4;font-weight:600}
+#un-err.success-msg{color:#5CF08E !important;font-weight:600}
 .refrow{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:14px}
 .refrow .chip{margin:0;font-size:16px;font-weight:600;padding:9px 18px}
 .ibtn{width:42px;height:42px;flex:none;border-radius:50%;border:1.5px solid rgba(255,255,255,.85);background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:transform .2s,background .2s,border-color .2s}
@@ -197,8 +203,8 @@ html,body{background:#0055FF;display:block}
    <div class="glass row"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/></svg></span><input id="pe" readonly style="color: #666;"></div>
    
    <label>Username</label>
-   <div class="glass row" style="margin-bottom: 5px;"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg></span><input id="un" maxlength="15" autocapitalize="none" placeholder="3–15 letters, numbers or _" autocomplete="off" oninput="window.unTyping()"><span class="ref-st" id="un-st"></span></div>
-   <div class="err" id="un-err" aria-live="polite"></div>
+   <div class="glass row" style="margin-bottom: 5px;"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg></span><input id="un" maxlength="15" autocapitalize="none" placeholder="3–15 letters, numbers or _" autocomplete="off" oninput="window.unTyping()" onblur="window.unBlur()"><span class="un-st" id="un-st" aria-live="polite"></span></div>
+   <div class="err" id="un-err"></div>
 
    <!-- 🔥 REFERRAL CODE TOGGLE 🔥 -->
    <a class="ref-toggle" onclick="document.getElementById('ref-container').classList.toggle('open')">I have a referral code</a>
@@ -269,12 +275,12 @@ window.LG = {
    the database under app_settings/app_config:
      share_link, share_languages ("both" | "en" | "hi"), share_message_en, share_message_hi
    In messages use {CODE} for the user's referral code and {LINK} for the link.
-   Wrap {CODE} in *stars* to make it bold in WhatsApp. */
+   Put {CODE} inside ```triple backticks``` on its own line: WhatsApp shows it as copyable text. */
 window.SHARE = {
     link: 'https://auesportz.github.io/auesportz-app/',
     languages: 'both',
-    en: '🔥 Join me on AU ESPORTZ and play Free Fire tournaments!\nUse my referral code *{CODE}* when you sign up and get an extra bonus. 🎁\nGet the app: {LINK}',
-    hi: '🔥 मेरे साथ AU ESPORTZ पर Free Fire टूर्नामेंट खेलो!\nसाइन-अप करते समय मेरा रेफरल कोड *{CODE}* डालो और एक्स्ट्रा बोनस पाओ। 🎁\nऐप यहाँ से लो: {LINK}'
+    en: '🔥 Join me on AU ESPORTZ and play Free Fire tournaments!\n\nMy referral code (tap & hold to copy):\n```{CODE}```\n\nEnter it when you sign up and get an extra bonus. 🎁\nGet the app: {LINK}',
+    hi: '🔥 मेरे साथ AU ESPORTZ पर Free Fire टूर्नामेंट खेलो!\n\nमेरा रेफरल कोड (दबाकर रखो और कॉपी करो):\n```{CODE}```\n\nसाइन-अप करते समय यह डालो और एक्स्ट्रा बोनस पाओ। 🎁\nऐप यहाँ से लो: {LINK}'
 };
 
 // Fetch T&C and Privacy dynamically from Admin Panel via Realtime DB
@@ -348,6 +354,55 @@ window.resetRefError = function() {
     errBox.classList.remove('success-msg');
 }
 
+
+/* ---- Live username availability check (Available / Unavailable) ---- */
+var UN_OK = REF_OK_ICON();
+function REF_OK_ICON(){ return '<svg width="26" height="26" viewBox="0 0 24 24" aria-label="Available"><circle cx="12" cy="12" r="11" fill="#22C55E"/><path d="M7 12.5l3.2 3.2L17 8.8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'; }
+var UN_BAD = '<svg width="26" height="26" viewBox="0 0 24 24" aria-label="Unavailable"><circle cx="12" cy="12" r="11" fill="#EF4444"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>';
+var unTimer = null, unSeq = 0, unLast = '', unState = 'none'; // unState: none | busy | ok | bad
+function unShow(kind, msg) {
+    unState = kind;
+    document.getElementById('un-st').innerHTML = kind === 'ok' ? UN_OK : kind === 'bad' ? UN_BAD : kind === 'busy' ? '<span class="mini"></span>' : '';
+    var box = document.getElementById('un-err');
+    box.classList.remove('success-msg'); box.classList.remove('bad');
+    if (kind === 'ok') box.classList.add('success-msg');
+    if (kind === 'bad') box.classList.add('bad');
+    box.textContent = msg || '';
+}
+window.verifyUn = async function() {
+    var u = document.getElementById('un').value.trim().toLowerCase();
+    var seq = ++unSeq;
+    unLast = u;
+    if (u === '') { unShow('none'); return; }
+    if (!/^[a-z0-9_]{3,15}$/.test(u)) { unShow('bad', 'Use 3–15 letters, numbers or _ only'); return; }
+    unShow('busy');
+    try {
+        var snap = await db.ref('usernames/' + u).once('value');
+        if (seq !== unSeq) return;
+        var me = auth.currentUser ? auth.currentUser.uid : null;
+        if (snap.exists() && snap.val() && snap.val() !== me) unShow('bad', 'Unavailable');
+        else unShow('ok', 'Available');
+    } catch (e) {
+        if (seq !== unSeq) return;
+        unShow('none', 'Could not check the username. Try again.');
+    }
+};
+window.unTyping = function() {
+    var el = document.getElementById('un');
+    var lower = el.value.toLowerCase();
+    if (lower !== el.value) el.value = lower;
+    clearTimeout(unTimer);
+    unSeq++;
+    unShow('none');
+    if (el.value.trim() === '') return;
+    unTimer = setTimeout(window.verifyUn, 500);
+};
+window.unBlur = function() {
+    clearTimeout(unTimer);
+    var v = document.getElementById('un').value.trim().toLowerCase();
+    if (v !== '' && v !== unLast) window.verifyUn();
+};
+
 /* ---- Live referral code check (green tick / red cross) ---- */
 var REF_OK = '<svg width="26" height="26" viewBox="0 0 24 24" aria-label="Valid"><circle cx="12" cy="12" r="11" fill="#22C55E"/><path d="M7 12.5l3.2 3.2L17 8.8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 var REF_BAD = '<svg width="26" height="26" viewBox="0 0 24 24" aria-label="Invalid"><circle cx="12" cy="12" r="11" fill="#EF4444"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>';
@@ -383,47 +438,14 @@ window.verifyRef = async function() {
 };
 
 window.refTyping = function() {
+    var rc = document.getElementById('ref-code');
+    var clean = rc.value.replace(/[\s*`@]/g, '').toLowerCase();
+    if (clean !== rc.value) rc.value = clean;
     clearTimeout(refTimer);
     refSeq++;
     refShow('none');
     if (document.getElementById('ref-code').value.trim() === '') return;
     refTimer = setTimeout(window.verifyRef, 600);
-};
-
-/* ---- Live username availability check ---- */
-var unTimer = null, unSeq = 0;
-
-function unShow(kind, msg) {
-    document.getElementById('un-st').innerHTML = kind === 'ok' ? REF_OK : kind === 'bad' ? REF_BAD : kind === 'busy' ? '<span class="mini"></span>' : '';
-    var box = document.getElementById('un-err');
-    box.style.color = kind === 'ok' ? '#B6FFC9' : '';
-    box.textContent = msg || '';
-}
-var UN_TAKEN = 'Username already exists (Unavailable)';
-
-async function verifyUn() {
-    var u = document.getElementById('un').value.trim().toLowerCase();
-    var seq = ++unSeq;
-    if (u === '') { unShow('none'); return; }
-    if (!/^[a-z0-9_]{3,15}$/.test(u)) { unShow('bad', 'Username must be 3–15 letters, numbers or _'); return; }
-    unShow('busy');
-    try {
-        var snap = await db.ref('usernames/' + u).once('value');
-        if (seq !== unSeq) return;
-        var me = auth.currentUser ? auth.currentUser.uid : null;
-        if (snap.exists() && snap.val() !== me) unShow('bad', UN_TAKEN);
-        else unShow('ok', 'Available username');
-    } catch (e) {
-        if (seq !== unSeq) return;
-        unShow('none', 'Could not check the username. Try again.');
-    }
-}
-
-window.unTyping = function() {
-    clearTimeout(unTimer);
-    unSeq++;
-    unShow('none');
-    unTimer = setTimeout(verifyUn, 500);
 };
 
 /* ---- Copy / Share on the success screen ---- */
@@ -497,8 +519,8 @@ document.getElementById('reg').onclick = async function(){
     var refCode = document.getElementById('ref-code').value.trim().toLowerCase();
     
     if(n.length < 2) { document.getElementById('nm').focus(); return; }
-    if(!/^[a-z0-9_]{3,15}$/.test(u)) { document.getElementById('un-err').textContent = 'Username must be 3–15 lowercase letters, numbers or _'; return; }
-    clearTimeout(unTimer); unSeq++; unShow('none');
+    if(!/^[a-z0-9_]{3,15}$/.test(u)) { unShow('bad', 'Username must be 3–15 lowercase letters, numbers or _'); return; }
+    if (unState === 'bad' && unLast === u) { document.getElementById('un').focus(); return; }
     window.resetRefError();
 
     document.getElementById('lt').textContent = 'Creating account…';
@@ -576,8 +598,8 @@ document.getElementById('reg').onclick = async function(){
         go('s-done');
     } catch (err) {
         document.getElementById('load').classList.remove('on');
-        if (err.message === 'Username already taken') unShow('bad', UN_TAKEN);
-        else unShow('none', err.message.replace('Firebase: ', ''));
+        if (/already taken/i.test(err.message)) unShow('bad', 'Unavailable');
+        else { unShow('none'); document.getElementById('un-err').textContent = err.message.replace('Firebase: ', ''); }
     }
 };
 </script>
@@ -633,7 +655,7 @@ var terms=$('terms');terms.onclick=function(e){if(e.target.tagName==='A'){openLe
 function okTerms(){if(terms.classList.contains('c'))return true;terms.classList.add('shake');setTimeout(function(){terms.classList.remove('shake')},450);return false}
 function sheet(on){$('dim').classList.toggle('on',on);$('sheet').classList.toggle('on',on)}
 
-function toProfile(em,nm){ email=em; $('pe').value=em; $('nm').value=nm||''; $('un').value=''; clearTimeout(unTimer); unSeq++; unShow('none'); go('s-profile'); }
+function toProfile(em,nm){ email=em; $('pe').value=em; $('nm').value=nm||''; $('un').value=''; $('un-err').textContent=''; go('s-profile'); }
 
 $('dim').onclick=function(){sheet(false)};
 $('again').onclick=function(){ window.location.href = 'home.html'; };
