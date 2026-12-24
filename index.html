@@ -118,6 +118,11 @@ button{font-family:inherit}
 .ref-box { max-height: 0; overflow: hidden; transition: max-height 0.3s cubic-bezier(0, 1, 0, 1); opacity: 0; }
 .ref-box.open { max-height: 120px; opacity: 1; transition: max-height 0.4s ease-in-out, opacity 0.4s ease-in-out; margin-top: 10px; }
 .ref-toggle { color: var(--yellow); text-decoration: underline; font-size: 14px; cursor: pointer; text-align: center; display: block; margin-top: 15px; font-weight: 500; }
+.ref-st{display:flex;align-items:center;justify-content:center;flex:none;min-width:14px;padding:0 14px 0 4px}
+.ref-st svg{display:block}
+.play .app .ref-st svg{animation:popIn .25s ease-out}
+@keyframes popIn{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+.ref-st .mini{width:18px;height:18px;border-radius:50%;border:2.5px solid #c9d1e6;border-top-color:var(--blue);animation:rot .7s linear infinite}
 </style>
 <style>
 html,body{background:#0055FF;display:block}
@@ -192,7 +197,7 @@ html,body{background:#0055FF;display:block}
    <a class="ref-toggle" onclick="document.getElementById('ref-container').classList.toggle('open')">I have a referral code</a>
    <div id="ref-container" class="ref-box mt-2">
        <label style="margin-top: 5px;">Referral Code (Optional)</label>
-       <div class="glass row"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6"/><path d="M12 12V3"/><path d="M16 7l-4-4-4 4"/></svg></span><input id="ref-code" placeholder="Enter Friend's Referral Code" oninput="window.resetRefError()"></div>
+       <div class="glass row"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6"/><path d="M12 12V3"/><path d="M16 7l-4-4-4 4"/></svg></span><input id="ref-code" placeholder="Enter Friend's Referral Code" autocapitalize="none" autocomplete="off" oninput="window.refTyping()" onblur="window.refBlur()"><span class="ref-st" id="ref-st" aria-live="polite"></span></div>
        <div class="err" id="ref-err"></div>
    </div>
 
@@ -313,6 +318,54 @@ window.resetRefError = function() {
     errBox.textContent = '';
     errBox.classList.remove('success-msg');
 }
+
+/* ---- Live referral code check (green tick / red cross) ---- */
+var REF_OK = '<svg width="26" height="26" viewBox="0 0 24 24" aria-label="Valid"><circle cx="12" cy="12" r="11" fill="#22C55E"/><path d="M7 12.5l3.2 3.2L17 8.8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+var REF_BAD = '<svg width="26" height="26" viewBox="0 0 24 24" aria-label="Invalid"><circle cx="12" cy="12" r="11" fill="#EF4444"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>';
+var refTimer = null, refSeq = 0, refLast = '';
+
+function refShow(kind, msg) {
+    var st = document.getElementById('ref-st');
+    st.innerHTML = kind === 'ok' ? REF_OK : kind === 'bad' ? REF_BAD : kind === 'busy' ? '<span class="mini"></span>' : '';
+    var errBox = document.getElementById('ref-err');
+    errBox.classList.remove('success-msg');
+    errBox.textContent = msg || '';
+}
+
+window.verifyRef = async function() {
+    var code = document.getElementById('ref-code').value.trim().toLowerCase();
+    var mine = document.getElementById('un').value.trim().toLowerCase();
+    var seq = ++refSeq;
+    refLast = code;
+    if (code === '') { refShow('none'); return; }
+    if (!/^[a-z0-9_]{3,15}$/.test(code)) { refShow('bad', 'Invalid Referral Code'); return; }
+    if (code === mine) { refShow('bad', 'You cannot use your own referral code'); return; }
+    refShow('busy');
+    try {
+        var snap = await db.ref('usernames/' + code).once('value');
+        if (seq !== refSeq) return;
+        var me = auth.currentUser ? auth.currentUser.uid : null;
+        if (!snap.exists() || !snap.val() || snap.val() === me) refShow('bad', 'Invalid Referral Code');
+        else refShow('ok');
+    } catch (e) {
+        if (seq !== refSeq) return;
+        refShow('none', 'Could not check the code. Try again.');
+    }
+};
+
+window.refTyping = function() {
+    clearTimeout(refTimer);
+    refSeq++;
+    refShow('none');
+    if (document.getElementById('ref-code').value.trim() === '') return;
+    refTimer = setTimeout(window.verifyRef, 600);
+};
+
+window.refBlur = function() {
+    clearTimeout(refTimer);
+    var v = document.getElementById('ref-code').value.trim().toLowerCase();
+    if (v !== '' && v !== refLast) window.verifyRef();
+};
 
 document.getElementById('reg').onclick = async function(){
     var n = document.getElementById('nm').value.trim();
